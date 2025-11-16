@@ -1,0 +1,31 @@
+# Environment variables
+# Never commit .env files with sensitive credentials
+.env.*
+.env
+
+# But do commit the example file
+!/.env.example
+
+# Secret files
+# Contains sensitive passwords, should never be committed.
+mysql_root_password.txt
+mysql_user_password.txt
+
+# Local data and logs
+# These directories contain runtime data and are specific to a local instance.
+/data/
+/logs/
+
+# Backup files
+# Backups are artifacts and should not be stored in the repository.
+/backups/
+
+# IDE and editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS-generated files
+.DS_Store
+Thumbs.db

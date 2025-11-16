@@ -1,0 +1,53 @@
+# MySQL 8.0 Development Configuration
+[mysqld]
+# Basic settings
+bind-address = 0.0.0.0
+port = 3306
+server-id = 1
+
+# Character set and collation
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+init-connect = 'SET NAMES utf8mb4'
+
+# General logging
+general_log = 1
+general_log_file = /var/log/mysql/general.log
+
+# Error logging
+log-error = /var/log/mysql/error.log
+
+# Slow query logging for development debugging
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 1
+
+# Binary logging (useful for development testing)
+log-bin = /var/log/mysql/mysql-bin
+expire_logs_days = 7
+max_binlog_size = 100M
+
+# Performance settings (development)
+innodb_buffer_pool_size = 512M
+innodb_log_file_size = 50M
+innodb_log_buffer_size = 16M
+innodb_flush_log_at_trx_commit = 2
+innodb_flush_method = O_DIRECT
+
+# Connection settings
+max_connections = 100
+max_connect_errors = 1000000
+
+# Cache settings
+query_cache_type = 1
+query_cache_size = 64M
+query_cache_limit = 1M
+
+# Table settings
+table_open_cache = 1000
+tmp_table_size = 64M
+max_heap_table_size = 64M
+
+# Security settings for development
+sql_mode = STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO
+local_infile = 0

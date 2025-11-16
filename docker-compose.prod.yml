@@ -1,0 +1,113 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    
+    # Environment variables - Passwords are now handled by Docker Secrets
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_user_password
+      MYSQL_CHARSET: ${MYSQL_CHARSET}
+      MYSQL_COLLATION: ${MYSQL_COLLATION}
+    
+    # Port mapping (internal only for production)
+    # expose:
+      # - 3306
+    ports:
+      - "${MYSQL_PORT}:3306"
+    
+    # Volume mounts for production
+    volumes:
+      - mysql-prod-data:/var/lib/mysql
+      - mysql-prod-logs:/var/log/mysql
+      - "${SQL_SCRIPTS_PATH}:/docker-entrypoint-initdb.d:ro"
+      - ./config/mysql/prod.cnf:/etc/mysql/conf.d/custom.cnf:ro
+
+    # Secrets
+    secrets:
+      - mysql_root_password
+      - mysql_user_password
+    
+    # Health check - now reads password from secret file
+    healthcheck:
+      test: ["CMD", "sh", "-c", "mysqladmin ping -h localhost -u root -p$$(cat /run/secrets/mysql_root_password)"]
+      interval: ${HEALTH_CHECK_INTERVAL}
+      timeout: ${HEALTH_CHECK_TIMEOUT}
+      retries: ${HEALTH_CHECK_RETRIES}
+      start_period: ${HEALTH_CHECK_START_PERIOD}
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+    
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    user: mysql:mysql
+    
+    # Network
+    networks:
+      - mysql-network
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # MySQL Exporter for monitoring (optional)
+  # mysql-exporter:
+    # image: prom/mysqld-exporter:latest
+    # container_name: mysql-exporter-prod
+    # restart: always
+    # environment:
+    #   DATA_SOURCE_USER: ${MYSQL_USER}
+    #   DATA_SOURCE_PASS_FILE: /run/secrets/mysql_user_password
+    #   DATA_SOURCE_HOST: "mysql"
+    #   DATA_SOURCE_PORT: "3306"
+    # ports:
+    #   - "9104:9104"
+    # depends_on:
+    #   mysql:
+    #     condition: service_healthy
+    # networks:
+    #   - mysql-network
+    # secrets:
+    #   - mysql_user_password
+
+volumes:
+  mysql-prod-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${MYSQL_DATA_PATH}
+  mysql-prod-logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${MYSQL_LOGS_PATH}
+
+networks:
+  mysql-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+secrets:
+  mysql_root_password:
+    file: ./mysql_root_password.txt
+  mysql_user_password:
+    file: ./mysql_user_password.txt
